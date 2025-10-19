@@ -1,0 +1,47 @@
+---
+- name: Többrétegű alkalmazás indítása
+  hosts: localhost
+  connection: local
+
+  tasks:
+    - name: Hálózat biztosítása
+      community.docker.docker_network:
+        name: app_network
+        state: present
+
+    - name: MockServer indítása
+      community.docker.docker_container:
+        name: mockserver
+        image: mockserver/mockserver:latest
+        state: started
+        restart_policy: always
+        published_ports: 
+         - "1080:1080"
+        networks:
+         - name: app_network
+
+    - name: Spring Boot alkalmazás indítása
+      community.docker.docker_container:
+        name: springapp
+        image: spring-app:latest
+        state: started
+        restart_policy: always
+        published_ports:
+          - "8080:8080"
+        env:
+          SPRING_PROFILES_ACTIVE: "docker"
+          MOCKSERVER_HOST: "mockserver"
+          MOCKSERVER_PORT: "1080"
+        networks:
+          - name: app_network
+
+    - name: React alkalmazás indítása
+      community.docker.docker_container:
+        name: react-demo
+        image: react-demo:latest
+        state: started
+        restart_policy: always
+        published_ports:
+          - "5173:5173"
+        networks:
+          - name: app_network
