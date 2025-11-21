@@ -9,6 +9,12 @@
         name: app_network
         state: present
 
+    - name: Add Ansible container to app_network
+      community.docker.docker_network:
+        name: app_network
+        connected:
+          - ansible
+
     - name: MockServer indítása
       community.docker.docker_container:
         name: mockserver
@@ -19,6 +25,13 @@
          - "1080:1080"
         networks:
          - name: app_network
+
+    - name: Wait for MockServer to be ready
+      wait_for:
+        host: mockserver
+        port: 1080
+        delay: 2
+        timeout: 30
 
     - name: Spring Boot alkalmazás indítása
       community.docker.docker_container:
